@@ -18,7 +18,17 @@ from flask_cors import CORS
 # ---------------------------------------------------------------------------
 BASE_DIR = Path(__file__).resolve().parent
 ENV_PATH = BASE_DIR / ".env"
-DB_PATH = BASE_DIR / "breathewise.db"
+
+# Vercel serverless functions cannot write to the deployed project directory.
+# Use its writable temporary directory for the demo deployment. This SQLite
+# file is ephemeral and may reset between cold starts; use hosted PostgreSQL
+# for durable cross-deployment/user data.
+_default_db_path = (
+    Path("/tmp") / "vayumithra.db"
+    if os.environ.get("VERCEL")
+    else BASE_DIR / "breathewise.db"
+)
+DB_PATH = Path(os.environ.get("DATABASE_PATH", str(_default_db_path)))
 
 
 def _load_env_file(path: Path) -> None:
@@ -180,7 +190,10 @@ DEMO_CITIES = [
 # SQLite persistence & non-destructive migration
 # ---------------------------------------------------------------------------
 def get_db() -> sqlite3.Connection:
-    conn = sqlite3.connect(DB_PATH)
+    # Ensure the database parent exists (especially for custom DATABASE_PATH).
+    # On Vercel, DB_PATH defaults to /tmp/vayumithra.db, which is writable.
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(DB_PATH))
     conn.row_factory = sqlite3.Row
     return conn
 
