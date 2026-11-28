@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VayuMithra — Your Intelligent Clean-Air Companion</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <!-- VayuMithra Logo: flowing air currents + protective leaf + human connection -->
+          <svg viewBox="0 0 36 36" width="34" height="34" fill="none">
+            <rect width="36" height="36" rx="10" fill="#14532d" />
+            <path d="M9 19.5C9 14.3 13.4 10 19.2 10C22.8 10 25.6 11.7 27 14.1C24.2 13.9 21.6 15.1 19.9 17.3C18.3 19.4 16 20.6 13.1 20.6H9V19.5Z" fill="#ecfdf5" />
+            <path d="M9 24.2H22.2C24.4 24.2 26 22.7 26 20.8C26 19.1 24.6 17.7 22.8 17.7" stroke="#5eead4" stroke-width="2.1" stroke-linecap="round" />
+            <circle cx="25.5" cy="12" r="2" fill="#5eead4" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">VayuMithra</div>
+          <div class="brand-subtitle">Clean-Air Companion</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" role="tablist" aria-label="Main Sections">
+        <button class="nav-item active" data-section="today" role="tab" aria-selected="true" aria-controls="section-today">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Today</span>
+        </button>
+        <button class="nav-item" data-section="indoor" role="tab" aria-selected="false" aria-controls="section-indoor">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Indoor Air</span>
+        </button>
+        <button class="nav-item" data-section="impact" role="tab" aria-selected="false" aria-controls="section-impact">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>My Impact</span>
+        </button>
+        <button class="nav-item" data-section="ask" role="tab" aria-selected="false" aria-controls="section-ask">
+          <span class="nav-dot" aria-hidden="true"></span>
+          <span>Ask AI</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-status-card">
+          <div class="status-row">
+            <span class="status-label">Location</span>
+            <strong id="sidebar-city-name">Not selected</strong>
+          </div>
+          <div class="status-row">
+            <span class="status-label">US AQI</span>
+            <span id="sidebar-aqi-pill" class="mini-aqi-pill">—</span>
+          </div>
+          <div class="status-row">
+            <span class="status-label">Ask VayuMithra</span>
+            <span id="sidebar-gemini-status" class="status-tag">Checking…</span>
+          </div>
+        </div>
+
+        <button id="open-about-btn" class="btn btn-outline btn-sm full-width" type="button">
+          About &amp; Data Sources
+        </button>
+
+        <p class="sidebar-tagline">Better air. Better choices. Better lives.</p>
+        <p class="sidebar-disclaimer">
+          Informational clean-air companion. Not a substitute for medical care.
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="mobile-menu-btn" class="icon-btn mobile-only" aria-label="Open navigation menu" aria-expanded="false">
+            ☰
+          </button>
+          <div>
+            <h1 id="page-title" class="page-title">Today — Air Quality Intelligence</h1>
+            <p id="page-subtitle" class="page-subtitle">Personal briefing, hourly forecast trends, and your clean-air plan for today</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div id="data-mode-badge" class="mode-badge mode-live" aria-live="polite">
+            <span class="mode-dot"></span>
+            <span id="data-mode-text">Model Estimate Mode</span>
+          </div>
+          <label class="demo-toggle" for="demo-mode-switch" title="Switch to clearly labeled simulated Demo Data">
+            <input type="checkbox" id="demo-mode-switch" aria-label="Toggle Demo Mode" />
+            <span class="toggle-slider" aria-hidden="true"></span>
+            <span class="toggle-label">Demo Mode</span>
+          </label>
+        </div>
+      </header>
+
+      <!-- Global Demo Banner -->
+      <div id="global-demo-banner" class="demo-banner hidden" role="status">
+        <div>
+          <strong>Demo Mode Active — Simulated Data Only:</strong>
+          <span>Readings, forecasts, and demo locations are simulated examples and are NOT live real-time measurements.</span>
+        </div>
+        <button id="exit-demo-btn" class="btn btn-sm btn-outline" type="button">Use Live Open-Meteo</button>
+      </div>
+
+      <main class="content-area">
+        <!-- =========================================================
+             TAB 1: TODAY — PERSONAL AIR QUALITY INTELLIGENCE
+             ========================================================= -->
+        <section id="section-today" class="view-section active" role="tabpanel" aria-labelledby="page-title">
+          <!-- Location Control Bar -->
+          <div class="card location-bar-card">
+            <div class="location-bar">
+              <div class="location-current">
+                <span class="eyebrow">Selected Location</span>
+                <div class="location-heading-row">
+                  <h2 id="aq-city-heading" class="location-name">No location selected yet</h2>
+                  <span id="aq-data-type-badge" class="data-type-pill">Awaiting location</span>
+                </div>
+                <p id="aq-updated-text" class="muted small-text">Select a city or share browser location to view model-based air quality.</p>
+              </div>
+              <div class="location-actions">
+                <button id="use-geo-btn" class="btn btn-outline btn-sm" type="button">Use My Location</button>
+                <button id="toggle-location-search-btn" class="btn btn-secondary btn-sm" type="button">Change City</button>
+                <button id="refresh-aq-btn" class="btn btn-outline btn-sm" type="button" aria-label="Refresh air quality">Refresh</button>
+              </div>
+            </div>
+
+            <!-- Collapsible / Open Location Picker -->
+            <div id="location-picker-panel" class="location-picker-panel">
+              <form id="city-search-form" class="search-form" novalidate>
+                <label class="sr-only" for="city-search-input">Search city name</label>
+                <input
+                  id="city-search-input"
+                  type="text"
+                  placeholder="Search your city (e.g., Bengaluru, Pune, London, Tokyo)…"
+                  autocomplete="off"
+                />
+                <button id="city-search-btn" class="btn btn-primary" type="submit">Search City</button>
+              </form>
+
+              <div class="quick-cities" aria-label="Optional sample cities">
+                <span class="quick-label">Examples:</span>
+                <button type="button" class="chip-btn" data-lat="12.9716" data-lon="77.5946" data-name="Bengaluru" data-admin="Karnataka" data-country="India">Bengaluru</button>
+                <button type="button" class="chip-btn" data-lat="28.6139" data-lon="77.2090" data-name="New Delhi" data-admin="Delhi" data-country="India">New Delhi</button>
+                <button type="button" class="chip-btn" data-lat="51.5072" data-lon="-0.1276" data-name="London" data-admin="England" data-country="United Kingdom">London</button>
+                <button type="button" class="chip-btn chip-demo" id="quick-demo-city-btn">Explore Demo Scenario</button>
+              </div>
+
+              <div id="geocode-results" class="geocode-results hidden" aria-live="polite"></div>
+            </div>
+
+            <div id="aq-status-box" class="status-box hidden" aria-live="polite"></div>
+          </div>
+
+          <!-- Empty State when no location is chosen yet -->
+          <div id="no-location-prompt" class="card empty-hero">
+            <h3>Welcome to VayuMithra</h3>
+            <p class="muted">We never guess where you live. Search for your city above, use browser location, or try Demo Mode to receive personalized air-quality decisions for today.</p>
+          </div>
+
+          <!-- Air Quality Intelligence Grid (hidden until location selected) -->
+          <div id="today-intel-grid" class="hidden">
+            <div class="dashboard-grid">
+              <!-- AQI Summary & Gauge -->
+              <article class="card aqi-hero-card">
+                <div class="aqi-hero-top">
+                  <div>
+                    <span id="aq-source-pill" class="source-pill">Open-Meteo / CAMS Model Estimate</span>
+                    <div id="aq-stale-warning" class="stale-warning hidden">
+                      Timestamp appears older than 3 hours; check freshness before planning intense outdoor exertion.
+                    </div>
+                    <h3 id="aq-category-name" class="aqi-category-heading">—</h3>
+                    <p id="aq-summary-text" class="muted"></p>
+                  </div>
+                  <div id="aq-badge" class="aqi-score-badge">
+                    <span class="aqi-score-label">US AQI</span>
+                    <span id="aq-score-value" class="aqi-score-value">—</span>
+                    <div class="aqi-meter-track" aria-hidden="true">
+                      <div id="aq-meter-fill" class="aqi-meter-fill" style="width: 0%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="health-guidance-box">
+                  <div class="guidance-title">What This Means Right Now</div>
+                  <p id="aq-guidance-text">—</p>
+                </div>
+
+                <p id="aq-attribution-text" class="attribution-note"></p>
+              </article>
+
+              <!-- Key Pollutants & Expandable Analytics -->
+              <article class="card pollutants-card">
+                <div class="card-head">
+                  <div>
+                    <h3>Key Pollutants</h3>
+                    <span class="muted small-text">Model-based surface concentrations (µg/m³)</span>
+                  </div>
+                </div>
+                <div class="pollutants-grid">
+                  <div class="pollutant-tile">
+                    <span class="pollutant-name">PM2.5 <small>Fine particles</small></span>
+                    <strong id="val-pm25" class="pollutant-val">—</strong>
+                    <span class="pollutant-desc">Reaches deep airways</span>
+                  </div>
+                  <div class="pollutant-tile">
+                    <span class="pollutant-name">PM10 <small>Coarse dust</small></span>
+                    <strong id="val-pm10" class="pollutant-val">—</strong>
+                    <span class="pollutant-desc">Road dust &amp; haze</span>
+                  </div>
+                  <div class="pollutant-tile">
+                    <span class="pollutant-name">Ozone (O₃) <small>Photochemical</small></span>
+                    <strong id="val-o3" class="pollutant-val">—</strong>
+                    <span class="pollutant-desc">Often peaks in afternoon sun</span>
+                  </div>
+                  <div class="pollutant-tile">
+                    <span class="pollutant-name">NO₂ <small>Traffic gas</small></span>
+                    <strong id="val-no2" class="pollutant-val">—</strong>
+                    <span class="pollutant-desc">Combustion &amp; road exhaust</span>
+                  </div>
+                </div>
+
+                <details class="expandable-details">
+                  <summary>More Pollutants, Indicative CPCB NAQI &amp; Methodology</summary>
+                  <div class="details-body">
+                    <div class="mini-metrics-row">
+                      <div><span>CO:</span> <strong id="val-co">—</strong></div>
+                      <div><span>SO₂:</span> <strong id="val-so2">—</strong></div>
+                      <div><span>European AQI:</span> <strong id="val-euaqi">—</strong></div>
+                    </div>
+                    <div class="cpcb-box">
+                      <div class="cpcb-row">
+                        <span>Indicative CPCB Sub-Index Estimate:</span>
+                        <strong id="val-cpcb">—</strong>
+                      </div>
+                      <p id="cpcb-note" class="muted small-text"></p>
+                    </div>
+                  </div>
+                </details>
+              </article>
+            </div>
+
+            <!-- Hourly Trend & Intelligence -->
+            <article class="card chart-card">
+              <div class="card-head wrap-head">
+                <div>
+                  <h3>24-Hour Air Quality Trend</h3>
+                  <p id="trend-intelligence-text" class="trend-summary">Analyzing forecast trend…</p>
+                </div>
+                <div class="chart-controls">
+                  <div class="segmented" role="group" aria-label="Chart Metric">
+                    <button type="button" class="seg-btn active" data-metric="us_aqi">US AQI</button>
+                    <button type="button" class="seg-btn" data-metric="pm2_5">PM2.5 (µg/m³)</button>
+                  </div>
+                </div>
+              </div>
+              <div id="hourly-chart-container" class="chart-container" aria-label="24-hour trend chart">
+                <div class="empty-state">Select a city to view the 24-hour forecast trend.</div>
+              </div>
+              <div id="chart-tooltip" class="chart-tooltip hidden" role="status"></div>
+            </article>
+
+            <!-- CENTRAL EXPERIENCE: YOUR PLAN FOR TODAY -->
+            <article class="card plan-section-card">
+              <div class="card-head wrap-head">
+                <div>
+                  <span class="eyebrow">Personalized Action Engine</span>
+                  <h2>Your Plan for Today</h2>
+                  <p id="routine-data-note" class="muted small-text">Actionable recommendations tailored to your schedule and forecast.</p>
+                </div>
+                <button id="ask-ai-routine-btn" class="btn btn-secondary btn-sm" type="button">
+                  Discuss Plan with Ask VayuMithra
+                </button>
+              </div>
+
+              <!-- Compact Inline Profile Controls -->
+              <form id="routine-form" class="inline-profile-form" novalidate>
+                <div class="form-group">
+                  <label for="routine-lifestyle">Lifestyle</label>
+                  <select id="routine-lifestyle">
+                    <option value="working professional">Working Professional</option>
+                    <option value="student">Student</option>
+                    <option value="parent">Parent / Caregiver</option>
+                    <option value="senior citizen">Senior Citizen</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="routine-activity">Main Activity</label>
+                  <select id="routine-activity">
+                    <option value="commute">Commute</option>
+                    <option value="school">School</option>
+                    <option value="office">Office</option>
+                    <option value="exercise">Exercise / Walk</option>
+                    <option value="shopping">Shopping / Errands</option>
+                    <option value="home">Mostly at Home</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="routine-transport">Preferred Transport</label>
+                  <select id="routine-transport">
+                    <option value="Public Bus / Metro">Public Bus / Metro</option>
+                    <option value="Walking">Walking</option>
+                    <option value="Bicycle">Bicycle</option>
+                    <option value="Two-wheeler / Scooter">Two-wheeler / Scooter</option>
+                    <option value="Car (Windows Closed / AC Recirculate)">Car (AC Recirculate)</option>
+                    <option value="Work / Study from Home">Work / Study from Home</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="routine-duration">Outdoor (min)</label>
+                  <input id="routine-duration" type="number" min="5" max="720" value="30" required />
+                </div>
+                <div class="form-group">
+                  <label for="routine-concerns">Indoor Concern (optional)</label>
+                  <input id="routine-concerns" type="text" placeholder="e.g., kids, roadside dust" />
+                </div>
+                <div class="form-group align-end">
+                  <button id="generate-routine-btn" class="btn btn-primary" type="submit">Update Plan</button>
+                </div>
+              </form>
+
+              <div id="routine-error" class="status-box error hidden" role="alert"></div>
+
+              <div id="plan-items-list" class="plan-items-grid">
+                <div class="empty-state">Your personalized recommendations will appear here once location air quality loads.</div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- =========================================================
+             TAB 2: INDOOR AIR — FAMILY PROTECTION
+             ========================================================= -->
+        <section id="section-indoor" class="view-section" role="tabpanel" aria-hidden="true">
+          <div class="two-col-layout">
+            <article class="card">
+              <span class="eyebrow">Home Air Assessment</span>
+              <h2>Personalize Your Indoor Protection</h2>
+              <p class="muted">Tell us about your home setup so we can balance outdoor smog protection with healthy indoor ventilation.</p>
+
+              <form id="indoor-form" class="stacked-form" novalidate>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="indoor-home-type">Home Type</label>
+                    <select id="indoor-home-type">
+                      <option value="apartment">Apartment / Flat</option>
+                      <option value="independent">Independent House</option>
+                      <option value="roadside">Ground-Floor / Roadside Home</option>
+                      <option value="shared">Shared Room / Hostel</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="indoor-cooking">Cooking Fuel / Method</label>
+                    <select id="indoor-cooking">
+                      <option value="lpg">LPG / Piped Natural Gas</option>
+                      <option value="electric">Electric / Induction</option>
+                      <option value="solid_fuel">Wood / Biomass / Coal / Kerosene</option>
+                      <option value="mixed">Mixed Cooking</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="indoor-purifier">Air Purifier Available?</label>
+                    <select id="indoor-purifier">
+                      <option value="no">No air purifier</option>
+                      <option value="yes">Yes — True HEPA purifier</option>
+                      <option value="planning">Planning to get one</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="indoor-ventilation">Ventilation Conditions</label>
+                    <select id="indoor-ventilation">
+                      <option value="cross">Cross-ventilation possible</option>
+                      <option value="single">Single-side windows only</option>
+                      <option value="limited">Limited / Dusty roadside windows</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="indoor-concern-input">Main Indoor Air Concern (optional)</label>
+                  <input id="indoor-concern-input" type="text" placeholder="e.g., Cooking smoke, toddler/elderly asthma, road dust" />
+                </div>
+
+                <button id="indoor-submit-btn" class="btn btn-primary full-width" type="submit">
+                  Generate Indoor Protection Plan
+                </button>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h3 id="indoor-vent-title">Tailored Household Guidance</h3>
+                  <span id="indoor-vent-advice" class="muted small-text">Submit your home profile to view personalized steps.</span>
+                </div>
+              </div>
+
+              <div id="indoor-personalized-list" class="indoor-rec-list">
+                <div class="empty-state">Complete the short home assessment to generate tailored indoor recommendations.</div>
+              </div>
+
+              <div class="evidence-callout">
+                <strong>Evidence Note:</strong>
+                <span id="indoor-evidence-note">Houseplants alone cannot effectively purify indoor air of PM2.5 or winter smog in a normal room. Source control, balanced ventilation, and true HEPA filtration are required.</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Common Indoor Sources & Practical Strategies -->
+          <article class="card">
+            <h3>Common Indoor Pollution Sources &amp; Practical Strategies</h3>
+            <p class="muted small-text">Never seal a home indefinitely without managing indoor combustion and ventilation—indoor PM2.5 from cooking or burning can exceed outdoor levels.</p>
+            <div class="indoor-grid">
+              <div class="strategy-box">
+                <h4>Cooking Smoke &amp; Oil Fumes</h4>
+                <p>Use vented exhaust fans before heating oil, cover pans, and minimize open-flame charring.</p>
+              </div>
+              <div class="strategy-box">
+                <h4>Incense, Candles &amp; Tobacco</h4>
+                <p>Avoid burning agarbatti, scented candles, mosquito coils, or tobacco indoors—even when outdoor air looks clear.</p>
+              </div>
+              <div class="strategy-box">
+                <h4>Outdoor Smog Infiltration</h4>
+                <p>Close street-facing windows during morning inversions and rush hour; air out briefly during lower-AQI midday windows.</p>
+              </div>
+              <div class="strategy-box">
+                <h4>Dust &amp; Harsh Cleaners</h4>
+                <p>Replace dry sweeping with damp microfiber dusting/mopping and choose fragrance-free low-VOC cleaners.</p>
+              </div>
+              <div class="strategy-box">
+                <h4>HEPA Filtration &amp; Placement</h4>
+                <p>Run a true HEPA unit (without ozone ionizer) in bedrooms at night with doors closed and ~30 cm clearance.</p>
+              </div>
+              <div class="strategy-box">
+                <h4>Children &amp; Sensitive Adults</h4>
+                <p>Maintain one cleanest rest room, keep prescribed rescue inhalers accessible, and monitor symptoms closely.</p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- =========================================================
+             TAB 3: MY IMPACT — TRANSPORT, TRACKER & COMMUNITY
+             ========================================================= -->
+        <section id="section-impact" class="view-section" role="tabpanel" aria-hidden="true">
+          <!-- Part A: Sustainable Transport Calculator -->
+          <div class="two-col-layout">
+            <article class="card">
+              <span class="eyebrow">Mobility Emissions Estimator</span>
+              <h2>Sustainable Transport Calculator</h2>
+              <p class="muted">Compare solo car trips against cleaner alternatives using transparent, editable emission factors.</p>
+
+              <form id="calc-form" class="stacked-form" novalidate>
+                <div class="form-group">
+                  <label for="calc-comparison">Compare Solo Car Against</label>
+                  <select id="calc-comparison">
+                    <option value="car_vs_bus">Public Bus</option>
+                    <option value="car_vs_metro">Metro / Urban Rail</option>
+                    <option value="car_vs_two_wheeler">Two-Wheeler / Scooter</option>
+                    <option value="car_vs_cycling">Cycling</option>
+                    <option value="car_vs_walking">Walking</option>
+                    <option value="single_vs_combined">Combined Errands (fewer car trips)</option>
+                  </select>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="calc-distance">Trip Distance (km)</label>
+                    <input id="calc-distance" type="number" step="0.5" min="0.1" max="5000" value="8" required />
+                  </div>
+                  <div class="form-group">
+                    <label for="calc-trips">Trips per Week</label>
+                    <input id="calc-trips" type="number" min="1" max="100" value="10" required />
+                  </div>
+                </div>
+
+                <details class="assumptions-editor">
+                  <summary>Edit Emission Factor Assumptions (kg CO₂e / km)</summary>
+                  <div class="factors-grid">
+                    <div class="form-group">
+                      <label for="ef-car">Private Car</label>
+                      <input id="ef-car" type="number" step="0.001" min="0" max="5" value="0.192" />
+                    </div>
+                    <div class="form-group">
+                      <label for="ef-bus">Public Bus</label>
+                      <input id="ef-bus" type="number" step="0.001" min="0" max="5" value="0.089" />
+                    </div>
+                    <div class="form-group">
+                      <label for="ef-metro">Metro / Rail</label>
+                      <input id="ef-metro" type="number" step="0.001" min="0" max="5" value="0.035" />
+                    </div>
+                    <div class="form-group">
+                      <label for="ef-two-wheeler">Two-Wheeler</label>
+                      <input id="ef-two-wheeler" type="number" step="0.001" min="0" max="5" value="0.084" />
+                    </div>
+                    <div class="form-group">
+                      <label for="ef-cycling">Cycling</label>
+                      <input id="ef-cycling" type="number" step="0.001" min="0" max="5" value="0.0" />
+                    </div>
+                    <div class="form-group">
+                      <label for="ef-walking">Walking</label>
+                      <input id="ef-walking" type="number" step="0.001" min="0" max="5" value="0.0" />
+                    </div>
+                    <div class="form-group">
+                      <label for="ef-combined">Combined Errands Saved (%)</label>
+                      <input id="ef-combined" type="number" step="1" min="1" max="90" value="35" />
+                    </div>
+                    <div class="form-group align-end">
+                      <button id="reset-factors-btn" class="btn btn-outline btn-sm" type="button">Reset Defaults</button>
+                    </div>
+                  </div>
+                </details>
+
+                <div id="calc-error" class="status-box error hidden" role="alert"></div>
+                <button id="calc-submit-btn" class="btn btn-primary full-width" type="submit">Calculate Estimated Savings</button>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Estimated CO₂e Avoided</h3>
+                  <span class="pill-tag neutral">Estimate Only</span>
+                </div>
+              </div>
+
+              <div class="kpi-row">
+                <div class="kpi-box">
+                  <span class="kpi-label">Per Trip</span>
+                  <strong id="calc-per-trip" class="kpi-val">—</strong>
+                </div>
+                <div class="kpi-box highlight">
+                  <span class="kpi-label">Weekly Estimate</span>
+                  <strong id="calc-weekly" class="kpi-val">—</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Monthly (~4.33 wks)</span>
+                  <strong id="calc-monthly" class="kpi-val">—</strong>
+                </div>
+              </div>
+
+              <div class="visual-compare">
+                <h4>Weekly Emissions Comparison</h4>
+                <div class="bar-row">
+                  <div class="bar-meta">
+                    <span id="bar-base-label">Solo Car Trip</span>
+                    <strong id="bar-base-val">—</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div id="bar-base-fill" class="bar-fill baseline" style="width: 100%"></div>
+                  </div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-meta">
+                    <span id="bar-alt-label">Chosen Option</span>
+                    <strong id="bar-alt-val">—</strong>
+                  </div>
+                  <div class="bar-track">
+                    <div id="bar-alt-fill" class="bar-fill alternative" style="width: 45%"></div>
+                  </div>
+                </div>
+                <p id="calc-reduction-badge" class="reduction-note"></p>
+              </div>
+
+              <p id="calc-assumptions-text" class="muted small-text"></p>
+              <div class="honesty-disclaimer" role="note">
+                <strong>Transparency Note:</strong>
+                <span id="calc-aqi-disclaimer">Individual trip changes estimate long-term CO₂e avoided and do NOT produce an immediate drop in local real-time AQI.</span>
+              </div>
+            </article>
+          </div>
+
+          <!-- Part B: Personal Action Tracker & Consistency -->
+          <div class="two-col-layout">
+            <article class="card">
+              <span class="eyebrow">Personal Habit Log</span>
+              <h3>Record Clean-Air Actions</h3>
+              <p class="muted small-text">Saved locally in SQLite so you can monitor weekly and monthly consistency.</p>
+
+              <div class="quick-log-grid" aria-label="Quick one-click action buttons">
+                <button type="button" class="quick-action-btn" data-type="used_public_transport">Public Transport</button>
+                <button type="button" class="quick-action-btn" data-type="avoided_car_trip">Avoided Vehicle Trip</button>
+                <button type="button" class="quick-action-btn" data-type="combined_errands">Combined Errands</button>
+                <button type="button" class="quick-action-btn" data-type="avoided_waste_burning">Avoided Waste Burning</button>
+                <button type="button" class="quick-action-btn" data-type="reduced_indoor_sources">Reduced Indoor Smoke</button>
+                <button type="button" class="quick-action-btn" data-type="cleaner_commute">Cleaner Commute</button>
+              </div>
+
+              <form id="tracker-form" class="stacked-form" novalidate>
+                <div class="form-group">
+                  <label for="tracker-action-type">Action Type</label>
+                  <select id="tracker-action-type">
+                    <option value="used_public_transport">Used public transport (~1.5 kg CO₂e)</option>
+                    <option value="avoided_car_trip">Avoided unnecessary vehicle trip (~2.3 kg CO₂e)</option>
+                    <option value="combined_errands">Combined errands (~1.2 kg CO₂e)</option>
+                    <option value="avoided_waste_burning">Avoided waste/leaf burning (~0.5 kg CO₂e + smoke prevented)</option>
+                    <option value="reduced_indoor_sources">Reduced indoor pollution sources</option>
+                    <option value="cleaner_commute">Used cleaner commuting alternative (~1.4 kg CO₂e)</option>
+                    <option value="indoor_air_protection">Used indoor air protection measures</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="tracker-notes">Optional Note</label>
+                  <input id="tracker-notes" type="text" maxlength="240" placeholder="e.g., Took metro to work, avoided evening burning" />
+                </div>
+                <div id="tracker-error" class="status-box error hidden" role="alert"></div>
+                <button id="tracker-submit-btn" class="btn btn-primary full-width" type="submit">Log Action</button>
+              </form>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Weekly &amp; Monthly Consistency</h3>
+                  <span class="muted small-text">Computed strictly from your recorded entries</span>
+                </div>
+              </div>
+
+              <div class="kpi-row">
+                <div class="kpi-box highlight">
+                  <span class="kpi-label">This Week</span>
+                  <strong id="tracker-weekly-count" class="kpi-val">0 / 7</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">30-Day Actions</span>
+                  <strong id="tracker-monthly-count" class="kpi-val">0 / 25</strong>
+                </div>
+                <div class="kpi-box">
+                  <span class="kpi-label">Weekly CO₂e Avoided</span>
+                  <strong id="tracker-weekly-co2" class="kpi-val">0 kg</strong>
+                </div>
+              </div>
+
+              <div class="progress-wrapper">
+                <div class="progress-meta">
+                  <span>Weekly Goal (7 actions)</span>
+                  <strong id="tracker-progress-pct">0%</strong>
+                </div>
+                <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="tracker-progressbar">
+                  <div id="tracker-progress-fill" class="progress-fill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div class="progress-wrapper">
+                <div class="progress-meta">
+                  <span>Monthly Habit Consistency (<span id="tracker-active-days">0</span> active days in 30d)</span>
+                  <strong id="tracker-monthly-pct">0%</strong>
+                </div>
+                <div class="progress-track">
+                  <div id="tracker-monthly-fill" class="progress-fill alt-fill" style="width: 0%"></div>
+                </div>
+              </div>
+
+              <div id="tracker-consistency-chart" class="consistency-strip" aria-label="7-day habit consistency"></div>
+
+              <div id="tracker-breakdown" class="breakdown-chips"></div>
+
+              <h4 class="history-heading">Recent Recorded Actions</h4>
+              <div id="tracker-history-list" class="history-list">
+                <div class="empty-state">No actions logged yet.</div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Part C: Community Impact Visualization (Strictly Labeled Illustrative Projection) -->
+          <article class="card community-card">
+            <div class="card-head wrap-head">
+              <div>
+                <span class="pill-tag warn">Illustrative Community Projection — Not Measured Participation</span>
+                <h3>How Collective Household Choices Scale</h3>
+                <p class="muted small-text">Explore what happens mathematically if neighbors adopt your weekly CO₂e avoidance pace. This is a transparent projection, not real-world measured participation or sensor-verified AQI reduction.</p>
+              </div>
+              <div class="community-slider-box">
+                <label for="community-scale-select">Neighborhood Scale:</label>
+                <select id="community-scale-select">
+                  <option value="50">50 Households</option>
+                  <option value="250" selected>250 Households</option>
+                  <option value="1000">1,000 Households</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="community-grid">
+              <div class="community-stat">
+                <span class="kpi-label">Your Recorded Weekly CO₂e Pace</span>
+                <strong id="comm-user-weekly" class="kpi-val">0 kg</strong>
+                <span class="muted small-text">From your genuine local log (fallback 5 kg illustrative baseline if 0 logged)</span>
+              </div>
+              <div class="community-stat">
+                <span class="kpi-label">Illustrative Monthly Collective CO₂e Avoided</span>
+                <strong id="comm-projected-monthly" class="kpi-val">—</strong>
+                <span id="comm-scale-note" class="muted small-text">Projection for 250 households</span>
+              </div>
+              <div class="community-stat">
+                <span class="kpi-label">Illustrative Smoke-Free Households</span>
+                <strong id="comm-smoke-free" class="kpi-val">—</strong>
+                <span class="muted small-text">Fewer open-burning &amp; unnecessary car cold-starts</span>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <!-- =========================================================
+             TAB 4: ASK AI — ASK VAYUMITHRA
+             ========================================================= -->
+        <section id="section-ask" class="view-section" role="tabpanel" aria-hidden="true">
+          <div class="card chat-shell">
+            <div class="chat-header">
+              <div>
+                <h2>Ask VayuMithra</h2>
+                <p class="muted small-text">Environmental decision-support grounded in your city’s air quality, hourly trend, indoor setup, and today’s plan.</p>
+              </div>
+              <div class="chat-context-pills">
+                <span id="chat-city-pill" class="pill-tag neutral">Location: Not selected</span>
+                <span id="chat-ai-mode-pill" class="pill-tag neutral">Mode: Checking…</span>
+              </div>
+            </div>
+
+            <div class="chat-safety-banner" role="note">
+              <strong>AI Safety &amp; Transparency:</strong> Ask VayuMithra does not invent AQI readings, diagnose illnesses, or prescribe medication. Seek urgent medical care for chest pain, shortness of breath, or severe wheezing.
+            </div>
+
+            <div class="prompt-chips" aria-label="Example questions">
+              <button type="button" class="chip-btn prompt-chip">Can I go for a morning walk today?</button>
+              <button type="button" class="chip-btn prompt-chip">When should I travel to college?</button>
+              <button type="button" class="chip-btn prompt-chip">How can I protect my family indoors?</button>
+              <button type="button" class="chip-btn prompt-chip">Should I cycle or use public transport today?</button>
+              <button type="button" class="chip-btn prompt-chip">What should I do during severe winter smog?</button>
+              <button type="button" class="chip-btn prompt-chip">How can I reduce pollution in my neighborhood?</button>
+            </div>
+
+            <div id="chat-messages" class="chat-messages" aria-live="polite">
+              <div class="msg-bubble assistant">
+                <div class="msg-meta">Ask VayuMithra • Ready</div>
+                <div class="msg-body">
+                  <p>Welcome to <strong>Ask VayuMithra</strong> — <em>Better air. Better choices. Better lives.</em></p>
+                  <p>I use your selected city, available Open-Meteo/CAMS model estimates (or Demo Mode), indoor setup, and daily plan to provide structured, practical guidance.</p>
+                </div>
+              </div>
+            </div>
+
+            <div id="chat-error" class="status-box error hidden" role="alert"></div>
+
+            <form id="chat-form" class="chat-input-row" novalidate>
+              <label class="sr-only" for="chat-input">Ask VayuMithra a question</label>
+              <input
+                id="chat-input"
+                type="text"
+                maxlength="2000"
+                placeholder="Ask about morning walks, school commutes, indoor air, or winter smog…"
+                autocomplete="off"
+              />
+              <button id="chat-send-btn" class="btn btn-primary" type="submit">Ask VayuMithra</button>
+            </form>
+          </div>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span><strong>VayuMithra</strong> — Your Intelligent Clean-Air Companion • Better air. Better choices. Better lives.</span>
+        <span>Air quality data: Open-Meteo &amp; Copernicus Atmosphere Monitoring Service (CAMS) model estimates.</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- First-Time Onboarding Modal -->
+  <div id="onboarding-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="onboarding-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <span class="eyebrow">Welcome to VayuMithra</span>
+          <h2 id="onboarding-title">Set Up Your Clean-Air Companion</h2>
+          <p class="muted small-text">Takes less than 30 seconds. You can skip optional questions or change anything later.</p>
+        </div>
+      </div>
+
+      <form id="onboarding-form" class="stacked-form" novalidate>
+        <div class="form-group">
+          <label for="onboard-city-input">1. Your City (Search or Use Browser Location)</label>
+          <div class="search-form">
+            <input id="onboard-city-input" type="text" placeholder="Type city name (e.g., Pune, Delhi, London)…" autocomplete="off" />
+            <button id="onboard-search-btn" class="btn btn-secondary" type="button">Find</button>
+            <button id="onboard-geo-btn" class="btn btn-outline" type="button">Use GPS</button>
+          </div>
+          <div id="onboard-geo-results" class="geocode-results hidden"></div>
+          <div id="onboard-selected-city" class="selected-city-pill hidden"></div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="onboard-lifestyle">2. Lifestyle (optional)</label>
+            <select id="onboard-lifestyle">
+              <option value="working professional">Working Professional</option>
+              <option value="student">Student</option>
+              <option value="parent">Parent / Caregiver</option>
+              <option value="senior citizen">Senior Citizen</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="onboard-activity">3. Main Daily Activity (optional)</label>
+            <select id="onboard-activity">
+              <option value="commute">Commute</option>
+              <option value="school">School</option>
+              <option value="office">Office</option>
+              <option value="exercise">Exercise / Walk</option>
+              <option value="shopping">Shopping / Errands</option>
+              <option value="home">Mostly at Home</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="onboard-transport">4. Preferred Transport (optional)</label>
+            <select id="onboard-transport">
+              <option value="Public Bus / Metro">Public Bus / Metro</option>
+              <option value="Walking">Walking</option>
+              <option value="Bicycle">Bicycle</option>
+              <option value="Two-wheeler / Scooter">Two-wheeler / Scooter</option>
+              <option value="Car (Windows Closed / AC Recirculate)">Car (AC Recirculate)</option>
+              <option value="Work / Study from Home">Work / Study from Home</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="onboard-concern">5. Main Indoor Concern (optional)</label>
+            <input id="onboard-concern" type="text" placeholder="e.g., Cooking smoke, children, traffic dust" />
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="onboard-skip-btn" class="btn btn-outline" type="button">Skip for Now</button>
+          <button id="onboard-save-btn" class="btn btn-primary" type="submit">Save &amp; Open Today</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- About & Data Transparency Modal -->
+  <div id="about-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="modal-card">
+      <div class="modal-header-row">
+        <h2 id="about-title">About VayuMithra &amp; Data Transparency</h2>
+        <button id="close-about-btn" class="icon-btn" type="button" aria-label="Close About dialog">✕</button>
+      </div>
+      <p><strong>VayuMithra</strong> ("Friend of the Air") — <em>Your Intelligent Clean-Air Companion</em>. <strong>Better air. Better choices. Better lives.</strong></p>
+      <ul class="about-list">
+        <li><strong>Air Quality Data Source:</strong> Live air quality and hourly forecasts are fetched from the <strong>Open-Meteo Air Quality API</strong>, powered by the <strong>Copernicus Atmosphere Monitoring Service (CAMS)</strong> atmospheric models. These are gridded model estimates, not direct ground monitoring-station sensors.</li>
+        <li><strong>AQI Standards:</strong> Primary readings use <strong>US AQI</strong>. Where 3+ pollutants (including PM2.5 or PM10) are available, an <em>Indicative CPCB NAQI Sub-Index</em> is also calculated using official CPCB breakpoints—clearly marked as an indicative model estimate rather than a 24-hour regulatory station average.</li>
+        <li><strong>Demo Mode:</strong> When switched on or when external APIs are unavailable, all simulated values are labeled as Demo Sample Data and never presented as real-time observations.</li>
+        <li><strong>Medical Boundary:</strong> Guidance is informational and never replaces professional medical care, diagnosis, or prescriptions.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
